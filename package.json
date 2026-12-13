@@ -1,10 +1,12 @@
 {
   "name": "proofcard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Real-data cards for Solana tokens, powered by the CoinGecko API and Solana RPC",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.mjs",
     "first-call": "node first-call.mjs",

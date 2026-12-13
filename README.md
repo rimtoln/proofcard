@@ -37,7 +37,7 @@ Solana RPC:
 
 How much the numbers on the card can be trusted, scored out of 6:
 
-- the token price vs each pool's price (reserve-weighted pools, max deviation)
+- the token price vs the price in each top pool (largest deviation)
 - mint and freeze authority: CoinGecko's fields vs the mint account on Solana
 - freshness: age of the holders snapshot and the latest candle
 
