@@ -1,0 +1,13 @@
+[Unit]
+Description=ProofCard (CoinGecko x Solana token cards)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/proofcard
+ExecStart=/usr/bin/node /opt/proofcard/server.mjs
+Restart=always
+User=proofcard
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
