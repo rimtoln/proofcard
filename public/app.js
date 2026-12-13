@@ -229,3 +229,14 @@ $('vid').onclick = () => {
 // Load fonts before the first draw so the canvas uses them.
 const fontsReady = document.fonts ? Promise.all(['500 20px Inter', '700 20px Inter', '800 40px Inter', '500 20px "IBM Plex Mono"', '700 20px "IBM Plex Mono"'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
 const qs = new URLSearchParams(location.search).get('address'); if (qs) { $('addr').value = qs; fontsReady.then(make); }
+
+// Idle screen before the first scan
+function idle() {
+  ctx.fillStyle = '#050102'; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, H * 0.5 - 90, 0, H * 0.5 + 90);
+  g.addColorStop(0, 'rgba(224,33,63,0)'); g.addColorStop(0.5, 'rgba(240,40,70,0.75)'); g.addColorStop(1, 'rgba(224,33,63,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, H * 0.5 - 90, W, 180);
+  ctx.fillStyle = '#F5E6E8'; ctx.font = `700 34px ${MONO}`; ctx.textAlign = 'center';
+  ctx.fillText('PASTE A TOKEN ADDRESS TO SCAN', W / 2, H * 0.5 + 12); ctx.textAlign = 'left';
+}
+fontsReady.then(() => { if (!data) idle(); });

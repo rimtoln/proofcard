@@ -10,38 +10,73 @@
   @font-face { font-family:Inter; font-weight:800; src:url(/fonts/inter-latin-800-normal.woff2) format('woff2'); }
   @font-face { font-family:'IBM Plex Mono'; font-weight:500; src:url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); }
   @font-face { font-family:'IBM Plex Mono'; font-weight:700; src:url(/fonts/ibm-plex-mono-latin-700-normal.woff2) format('woff2'); }
-  :root { --bg:#0B0D10; --panel:#14171C; --line:#262B33; --text:#EEF1F5; --dim:#8A93A0; --ok:#3CF0A8; --warn:#FFB547; }
+  :root { --bg:#070203; --panel:#12060A; --panel2:#1A080D; --line:#3A1219; --text:#F5E6E8; --dim:#A07880; --red:#E0213F; --red2:#FF3355; --ok:#3CF0A8; --warn:#FFB547; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:Inter, system-ui, sans-serif; }
-  main { max-width:1280px; margin:0 auto; padding:28px 16px 60px; }
-  h1 { font-size:22px; margin:0 0 4px; letter-spacing:.02em; }
-  p.sub { margin:0 0 22px; color:var(--dim); font-size:14px; }
-  .bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
-  input { background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:12px 14px; font:500 15px Inter, sans-serif; }
+  html, body { background:var(--bg); }
+  body { margin:0; color:var(--text); font-family:Inter, system-ui, sans-serif; min-height:100vh;
+    background:
+      radial-gradient(ellipse 90% 18% at 50% 300px, rgba(224,33,63,.22), transparent 70%),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px),
+      var(--bg); }
+  main { max-width:1280px; margin:0 auto; padding:28px 16px 60px; opacity:0; transform:translateY(12px); transition:opacity .8s ease, transform .8s ease; }
+  body.ready main { opacity:1; transform:none; }
+  /* intro overlay */
+  #intro { position:fixed; inset:0; z-index:50; background:#050102; transition:opacity .8s ease; }
+  #intro.gone { opacity:0; pointer-events:none; }
+  #intro canvas { display:block; }
+  #intro button { position:absolute; right:18px; bottom:18px; background:transparent; color:var(--dim); border:1px solid var(--line); font:600 12px 'IBM Plex Mono', monospace; letter-spacing:.15em; padding:8px 12px; border-radius:6px; cursor:pointer; }
+  /* scan window */
+  .win { position:relative; border:1px solid rgba(224,33,63,.55); background:linear-gradient(180deg, rgba(224,33,63,.10), rgba(18,6,10,.92) 40%); border-radius:14px; padding:0 30px 30px; margin:6px 0 22px;
+    box-shadow:0 0 0 1px rgba(224,33,63,.12) inset, 0 0 60px rgba(224,33,63,.18), 0 30px 80px rgba(0,0,0,.6); overflow:hidden; }
+  .win::before { content:''; position:absolute; left:0; right:0; top:58%; height:3px; background:var(--red2); box-shadow:0 0 24px 6px rgba(224,33,63,.55); opacity:.35; animation:sweep 3.2s linear infinite; pointer-events:none; }
+  @keyframes sweep { 0% { top:-5% } 100% { top:105% } }
+  .win .titlebar { display:flex; align-items:center; gap:10px; height:44px; margin:0 -30px 18px; padding:0 18px; border-bottom:1px solid rgba(224,33,63,.35); font:700 12px 'IBM Plex Mono', monospace; letter-spacing:.2em; color:var(--red2); }
+  .win .dot { width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 10px var(--red); animation:blink 1.2s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:.2 } }
+  .win .titlebar .r { margin-left:auto; color:var(--dim); letter-spacing:.12em; }
+  .win .corner { position:absolute; width:18px; height:18px; border-color:var(--red2); border-style:solid; opacity:.9; }
+  .win .c1 { left:8px; top:52px; border-width:2px 0 0 2px } .win .c2 { right:8px; top:52px; border-width:2px 2px 0 0 }
+  .win .c3 { left:8px; bottom:8px; border-width:0 0 2px 2px } .win .c4 { right:8px; bottom:8px; border-width:0 2px 2px 0 }
+  h1 { font-size:40px; font-weight:800; margin:0 0 4px; letter-spacing:-.01em; }
+  h1 span { color:var(--red2); text-shadow:0 0 18px rgba(224,33,63,.6); }
+  p.sub { margin:0 0 18px; color:var(--dim); font-size:14px; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; position:relative; z-index:1; }
+  input { background:#0B0305; border:1px solid var(--line); color:var(--text); border-radius:10px; padding:13px 14px; font:500 15px Inter, sans-serif; outline:none; transition:border-color .2s, box-shadow .2s; }
+  input::placeholder { color:#7A5058; }
+  input:focus { border-color:var(--red); box-shadow:0 0 0 3px rgba(224,33,63,.2), 0 0 24px rgba(224,33,63,.25); }
   #addr { flex:1 1 420px; font-family:'IBM Plex Mono', monospace; font-size:14px; }
   #handle { width:200px; }
-  button { background:var(--text); color:#000; border:0; border-radius:10px; padding:12px 18px; font:700 14px Inter, sans-serif; cursor:pointer; }
-  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button { background:var(--red); color:#fff; border:0; border-radius:10px; padding:12px 20px; font:800 14px Inter, sans-serif; letter-spacing:.04em; cursor:pointer; box-shadow:0 0 24px rgba(224,33,63,.45); }
+  button:hover { background:var(--red2); }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); box-shadow:none; }
+  button.ghost:hover { border-color:var(--red); }
   button:disabled { opacity:.4; cursor:default; }
-  .stage { background:#000; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
-  canvas { width:100%; height:auto; display:block; }
+  .stage { background:#000; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 0 40px rgba(224,33,63,.08); }
+  .stage canvas { width:100%; height:auto; display:block; }
   #status { color:var(--dim); font-size:13px; min-height:20px; margin:10px 2px; font-family:'IBM Plex Mono', monospace; }
-  .examples { color:var(--dim); font-size:13px; margin:-6px 0 16px; }
-  .examples a { color:var(--text); cursor:pointer; text-decoration:underline; margin-right:10px; }
+  .examples { color:var(--dim); font-size:13px; position:relative; z-index:1; }
+  .examples a { color:var(--text); cursor:pointer; text-decoration:underline; text-decoration-color:var(--red); margin-right:10px; }
   details { margin-top:18px; color:var(--dim); font-size:13px; }
   pre { background:var(--panel); padding:12px; border-radius:10px; overflow:auto; max-height:320px; }
+  #explain b { color:var(--red2); }
+  @media (prefers-reduced-motion: reduce) { .win::before, .win .dot { animation:none; } main { transition:none; } }
 </style>
 </head>
 <body>
+<div id="intro"><canvas></canvas><button type="button">SKIP</button></div>
 <main>
-  <h1>ProofCard</h1>
-  <p class="sub">Paste a Solana token address and get a ready-to-post card with real data: CoinGecko onchain API + mint checks read directly from Solana.</p>
-  <div class="bar">
-    <input id="addr" placeholder="Solana token mint address" spellcheck="false" />
-    <input id="handle" placeholder="@yourhandle" />
-    <button id="go">Make card</button>
-  </div>
-  <div class="examples">Try: <a data-a="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</a><a data-a="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</a><a data-a="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</a></div>
+  <section class="win">
+    <div class="titlebar"><i class="dot"></i>PROOFCARD // SCAN A TOKEN<span class="r">COINGECKO ONCHAIN · SOLANA RPC</span></div>
+    <i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i>
+    <h1>Proof<span>Card</span></h1>
+    <p class="sub">Paste a Solana token address and get a ready-to-post card with real data: CoinGecko onchain API + mint checks read directly from Solana.</p>
+    <div class="bar">
+      <input id="addr" placeholder="Solana token mint address" spellcheck="false" />
+      <input id="handle" placeholder="@yourhandle" />
+      <button id="go">Scan &amp; make card</button>
+    </div>
+    <div class="examples">Try: <a data-a="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</a><a data-a="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</a><a data-a="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</a></div>
+  </section>
   <div class="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
   <div id="status"></div>
   <div class="bar">
@@ -52,6 +87,7 @@
   <div id="explain" style="color:var(--text);font-size:14px;line-height:1.55;max-width:980px"></div>
   <details><summary>Raw data used for this card</summary><pre id="raw"></pre></details>
 </main>
+<script src="/intro.js"></script>
 <script src="/app.js" type="module"></script>
 </body>
 </html>
