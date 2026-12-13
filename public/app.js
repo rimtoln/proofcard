@@ -44,16 +44,19 @@ function backdrop() {
   if (_bd) return _bd;
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
   const sharp = mk(), soft = mk(); const b = sharp.getContext('2d');
-  b.fillStyle = '#0A0204'; b.fillRect(0, 0, W, H);
-  const blob = (x, y, r, a) => { const g = b.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(224,33,63,${a})`); g.addColorStop(1, 'rgba(224,33,63,0)'); b.fillStyle = g; b.fillRect(0, 0, W, H); };
-  blob(W * 0.18, H * 0.25, 620, 0.55); blob(W * 0.85, H * 0.15, 520, 0.35); blob(W * 0.6, H * 0.95, 700, 0.45); blob(W * 0.05, H * 0.9, 420, 0.3);
-  // horizontal light band, like the intro
-  const g = b.createLinearGradient(0, H * 0.62 - 120, 0, H * 0.62 + 120);
-  g.addColorStop(0, 'rgba(240,40,70,0)'); g.addColorStop(0.5, 'rgba(240,40,70,0.55)'); g.addColorStop(1, 'rgba(240,40,70,0)');
-  b.fillStyle = g; b.fillRect(0, H * 0.62 - 120, W, 240);
-  // grain
-  for (let i = 0; i < 9000; i++) { const v = Math.random(); b.fillStyle = `rgba(255,${80 + v * 80},${100 + v * 60},${0.035 + v * 0.04})`; b.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
-  const s2 = soft.getContext('2d'); s2.filter = 'blur(28px) saturate(1.3)'; s2.drawImage(sharp, -40, -40, W + 80, H + 80); s2.filter = 'none';
+  const V = window.PC_BG || 'aurora';
+  const blob = (x, y, r, c, a) => { const g = b.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); b.fillStyle = g; b.fillRect(0, 0, W, H); };
+  if (V === 'aurora') {
+    const g = b.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#1A0710'); g.addColorStop(1, '#07030A'); b.fillStyle = g; b.fillRect(0, 0, W, H);
+    blob(W * 0.15, H * 0.1, 900, '196,40,78', 0.45); blob(W * 0.95, H * 0.35, 800, '120,40,140', 0.30); blob(W * 0.55, H * 1.05, 900, '230,70,90', 0.30);
+  } else if (V === 'rose') {
+    b.fillStyle = '#0B0709'; b.fillRect(0, 0, W, H);
+    blob(W * 0.92, H * 0.0, 1000, '214,60,92', 0.40); blob(W * 0.0, H * 1.0, 900, '160,30,60', 0.35);
+  } else { // velvet
+    const g = b.createRadialGradient(W * 0.5, H * 0.35, 50, W * 0.5, H * 0.5, W * 0.75); g.addColorStop(0, '#3A0B18'); g.addColorStop(0.55, '#1C0510'); g.addColorStop(1, '#09020A'); b.fillStyle = g; b.fillRect(0, 0, W, H);
+    blob(W * 0.25, H * 0.2, 700, '225,60,90', 0.22); blob(W * 0.8, H * 0.85, 700, '200,40,80', 0.20);
+  }
+  const s2 = soft.getContext('2d'); s2.filter = 'blur(40px)'; s2.drawImage(sharp, -60, -60, W + 120, H + 120); s2.filter = 'none';
   _bd = { sharp, soft }; return _bd;
 }
 // frosted red glass panel: blurred backdrop + tint + light edge
@@ -61,12 +64,11 @@ function glass(x, y, w, h, r) {
   const B = backdrop();
   ctx.save(); rr(x, y, w, h, r); ctx.clip();
   ctx.drawImage(B.soft, 0, 0);
-  ctx.fillStyle = 'rgba(255,235,238,0.06)'; ctx.fillRect(x, y, w, h);
-  const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.35, 'rgba(255,255,255,0.02)'); g.addColorStop(1, 'rgba(20,0,4,0.25)');
+  ctx.fillStyle = 'rgba(255,240,244,0.045)'; ctx.fillRect(x, y, w, h);
+  const g = ctx.createLinearGradient(x, y, x + w * 0.4, y + h); g.addColorStop(0, 'rgba(255,255,255,0.07)'); g.addColorStop(0.5, 'rgba(255,255,255,0.015)'); g.addColorStop(1, 'rgba(0,0,0,0.12)');
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   ctx.restore();
-  ctx.save(); rr(x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = 'rgba(255,190,200,0.22)'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + r, y + 1); ctx.lineTo(x + w - r, y + 1); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  ctx.save(); rr(x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = 'rgba(255,220,228,0.14)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
 }
 
 function draw(t) {
