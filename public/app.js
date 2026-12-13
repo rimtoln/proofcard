@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const cv = $('c');
 const ctx = cv.getContext('2d');
 const W = 1920, H = 1080;
-const COL = { bg: '#0B0D10', panel: '#14171C', line: '#262B33', text: '#EEF1F5', dim: '#8A93A0', ok: '#3CF0A8', warn: '#FFB547', info: '#7AB8FF', down: '#FF5C6C' };
+const COL = { bg: '#0B0D10', panel: '#14171C', line: '#262B33', text: '#EEF1F5', dim: '#8A93A0', ok: '#3CF0A8', warn: '#FFB547', info: '#7AB8FF', down: '#FF7086' };
 const SANS = 'Inter, system-ui, sans-serif', MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 let data = null, logo = null, t0 = 0, raf = 0;
@@ -37,22 +37,50 @@ function chip(x, y, label, color) {
   ctx.fillStyle = color; ctx.textBaseline = 'middle'; ctx.fillText(label, x + 18, y + 25); ctx.restore(); return w;
 }
 
+
+// ---------- red glass backdrop ----------
+let _bd = null;
+function backdrop() {
+  if (_bd) return _bd;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const sharp = mk(), soft = mk(); const b = sharp.getContext('2d');
+  b.fillStyle = '#0A0204'; b.fillRect(0, 0, W, H);
+  const blob = (x, y, r, a) => { const g = b.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(224,33,63,${a})`); g.addColorStop(1, 'rgba(224,33,63,0)'); b.fillStyle = g; b.fillRect(0, 0, W, H); };
+  blob(W * 0.18, H * 0.25, 620, 0.55); blob(W * 0.85, H * 0.15, 520, 0.35); blob(W * 0.6, H * 0.95, 700, 0.45); blob(W * 0.05, H * 0.9, 420, 0.3);
+  // horizontal light band, like the intro
+  const g = b.createLinearGradient(0, H * 0.62 - 120, 0, H * 0.62 + 120);
+  g.addColorStop(0, 'rgba(240,40,70,0)'); g.addColorStop(0.5, 'rgba(240,40,70,0.55)'); g.addColorStop(1, 'rgba(240,40,70,0)');
+  b.fillStyle = g; b.fillRect(0, H * 0.62 - 120, W, 240);
+  // grain
+  for (let i = 0; i < 9000; i++) { const v = Math.random(); b.fillStyle = `rgba(255,${80 + v * 80},${100 + v * 60},${0.035 + v * 0.04})`; b.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+  const s2 = soft.getContext('2d'); s2.filter = 'blur(28px) saturate(1.3)'; s2.drawImage(sharp, -40, -40, W + 80, H + 80); s2.filter = 'none';
+  _bd = { sharp, soft }; return _bd;
+}
+// frosted red glass panel: blurred backdrop + tint + light edge
+function glass(x, y, w, h, r) {
+  const B = backdrop();
+  ctx.save(); rr(x, y, w, h, r); ctx.clip();
+  ctx.drawImage(B.soft, 0, 0);
+  ctx.fillStyle = 'rgba(255,235,238,0.06)'; ctx.fillRect(x, y, w, h);
+  const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, 'rgba(255,255,255,0.10)'); g.addColorStop(0.35, 'rgba(255,255,255,0.02)'); g.addColorStop(1, 'rgba(20,0,4,0.25)');
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.restore();
+  ctx.save(); rr(x + 0.5, y + 0.5, w - 1, h - 1, r); ctx.strokeStyle = 'rgba(255,190,200,0.22)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + r, y + 1); ctx.lineTo(x + w - r, y + 1); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+}
+
 function draw(t) {
   const d = data; const tk = d.token; const info = d.info || {};
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = COL.bg; ctx.fillRect(0, 0, W, H);
-  // subtle grid
-  ctx.save(); ctx.strokeStyle = '#ffffff08'; ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  ctx.restore();
+  const B = backdrop();
+  ctx.drawImage(B.sharp, 0, 0);
 
   // ---- header ----
   const a1 = prog(t, 0, 0.6);
   ctx.save(); ctx.globalAlpha = a1; ctx.translate(0, (1 - a1) * 20);
   const lx = 80, ly = 70;
   if (logo) { ctx.save(); ctx.beginPath(); ctx.arc(lx + 48, ly + 48, 48, 0, Math.PI * 2); ctx.clip(); ctx.drawImage(logo, lx, ly, 96, 96); ctx.restore(); }
-  else { ctx.beginPath(); ctx.arc(lx + 48, ly + 48, 48, 0, Math.PI * 2); ctx.fillStyle = COL.panel; ctx.fill(); text((tk.symbol || '?').slice(0, 3), lx + 48, ly + 60, { size: 30, align: 'center', color: COL.dim }); }
+  else { ctx.beginPath(); ctx.arc(lx + 48, ly + 48, 48, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill(); text((tk.symbol || '?').slice(0, 3), lx + 48, ly + 60, { size: 30, align: 'center', color: COL.dim }); }
   text(tk.name || 'Unknown', lx + 124, ly + 48, { size: 50, weight: 800 });
   text(`$${tk.symbol}  ·  ${short(tk.address)}  ·  Solana`, lx + 126, ly + 92, { size: 24, weight: 500, color: COL.dim, font: MONO });
   text('PROOFCARD', W - 80, ly + 40, { size: 24, weight: 800, color: COL.text, align: 'right', font: MONO });
@@ -71,7 +99,7 @@ function draw(t) {
 
   // ---- chart ----
   const cx0 = 80, cy0 = 340, cw = 1100, ch = 390;
-  ctx.save(); rr(cx0, cy0, cw, ch, 22); ctx.fillStyle = COL.panel; ctx.globalAlpha = prog(t, 0.4, 0.6); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = prog(t, 0.4, 0.6); glass(cx0, cy0, cw, ch, 22); ctx.restore();
   const k = d.ohlcv;
   if (k.length > 1) {
     const px = 40, py = 50, iw = cw - px * 2, ih = ch - py * 2 - 60;
@@ -117,7 +145,7 @@ function draw(t) {
   stats.forEach(([l, v], i) => {
     const a = prog(t, 0.8 + i * 0.12, 0.5); const x = sx + (i % 2) * (sw + gap), y = sy + Math.floor(i / 2) * (sh + gap);
     ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 16);
-    rr(x, y, sw, sh, 18); ctx.fillStyle = COL.panel; ctx.fill();
+    glass(x, y, sw, sh, 18);
     text(l, x + 26, y + 42, { size: 20, weight: 700, color: COL.dim, font: MONO });
     text(v, x + 26, y + 96, { size: 44, weight: 800 });
     ctx.restore();
@@ -142,7 +170,7 @@ function draw(t) {
   panels.forEach((pn, i) => {
     const a = prog(t, 2.2 + i * 0.35, 0.45); const x = 80 + i * (pw + 20);
     ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - a) * 18);
-    rr(x, py0, pw, ph, 18); ctx.fillStyle = COL.panel; ctx.fill();
+    glass(x, py0, pw, ph, 18);
     text(pn.title, x + 24, py0 + 40, { size: 20, weight: 700, color: COL.dim, font: MONO });
     if (pn.badge) {
       const bc = pn.badge.level === 'HIGH' ? COL.ok : pn.badge.level === 'MEDIUM' ? COL.warn : COL.down;
