@@ -1,163 +1,154 @@
-// Intro: silhouettes fly in through a red light band and get scanned, then the page is revealed.
-// Pure canvas, no assets. Silhouettes are generic drawn shapes, not real people.
+// Intro: one face in the red light band gets scanned, then the scan window appears.
+// The footage is /media/intro.mp4 (square, 720x720). The scan HUD is drawn on a canvas on top.
 (function () {
   const root = document.getElementById('intro');
   if (!root) return;
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const done = () => { root.classList.add('gone'); document.body.classList.add('ready'); setTimeout(() => root.remove(), 900); };
+  let finished = false;
+  const done = () => {
+    if (finished) return; finished = true;
+    root.classList.add('gone'); document.body.classList.add('ready');
+    setTimeout(() => root.remove(), 900);
+  };
   if (reduce) { done(); return; }
 
+  const vid = root.querySelector('video.main');
+  const back = root.querySelector('video.back');
   const cv = root.querySelector('canvas');
   const ctx = cv.getContext('2d');
-  const off = document.createElement('canvas'); const octx = off.getContext('2d');
-  const RED = [224, 33, 63];
+  const END = 5.2;
+  // head box inside the 720x720 footage
+  const HEAD = { x: 245, y: 170, w: 225, h: 305 };
+
   let W = 0, H = 0, DPR = 1;
   function size() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = window.innerWidth; H = window.innerHeight;
-    for (const c of [cv, off]) { c.width = Math.round(W * DPR); c.height = Math.round(H * DPR); }
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cv.style.width = W + 'px'; cv.style.height = H + 'px';
   }
   size(); window.addEventListener('resize', size);
 
-  // head-and-shoulders profile in a 0..1 box, facing right
-  const HEAD = [
-    ['M', 0.30, 0.20], ['C', 0.32, 0.08, 0.52, 0.02, 0.62, 0.10], ['C', 0.70, 0.16, 0.72, 0.26, 0.71, 0.32],
-    ['L', 0.745, 0.41], ['L', 0.79, 0.47], ['L', 0.745, 0.49], ['L', 0.755, 0.535], ['L', 0.735, 0.555], ['L', 0.745, 0.60],
-    ['C', 0.70, 0.645, 0.64, 0.645, 0.60, 0.62], ['L', 0.60, 0.72], ['C', 0.72, 0.76, 0.95, 0.82, 1.0, 1.0],
-    ['L', 0.0, 1.0], ['C', 0.02, 0.84, 0.20, 0.76, 0.34, 0.72], ['L', 0.36, 0.60], ['C', 0.26, 0.52, 0.24, 0.34, 0.30, 0.20],
-  ];
-  function headPath(c, x, y, s, flip) {
-    c.beginPath();
-    const X = (u) => x + (flip ? 1 - u : u) * s, Y = (v) => y + v * s;
-    for (const p of HEAD) {
-      if (p[0] === 'M') c.moveTo(X(p[1]), Y(p[2]));
-      else if (p[0] === 'L') c.lineTo(X(p[1]), Y(p[2]));
-      else c.bezierCurveTo(X(p[1]), Y(p[2]), X(p[3]), Y(p[4]), X(p[5]), Y(p[6]));
-    }
-    c.closePath();
-  }
-
-  const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+  const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const MONO = '"IBM Plex Mono", monospace';
 
-  // three silhouettes: start time, horizontal position, flip, label
-  const FACES = [
-    { t: 0.35, x: 0.22, flip: false, label: 'SOURCE: SCREENSHOT', ok: false },
-    { t: 1.35, x: 0.74, flip: true, label: 'SOURCE: "TRUST ME"', ok: false },
-    { t: 2.35, x: 0.50, flip: false, label: 'SOURCE: ONCHAIN · VERIFIED', ok: true },
-  ];
-  const END = 4.6;
-
-  function band(c, t, grow) {
-    // horizontal red light band with a soft glow
-    const by = H * 0.6, bh = Math.max(22, H * 0.045) * (1 + grow * 30);
-    const flick = 0.85 + 0.15 * Math.sin(t * 37) * Math.sin(t * 11);
-    const g = c.createLinearGradient(0, by - bh * 2.2, 0, by + bh * 2.2);
-    g.addColorStop(0, 'rgba(224,33,63,0)'); g.addColorStop(0.42, `rgba(224,33,63,${0.25 * flick})`);
-    g.addColorStop(0.5, `rgba(240,40,70,${0.95 * flick})`); g.addColorStop(0.58, `rgba(224,33,63,${0.25 * flick})`); g.addColorStop(1, 'rgba(224,33,63,0)');
-    c.fillStyle = g; c.fillRect(0, by - bh * 2.2, W, bh * 4.4);
-    // faint upper haze
-    const h2 = c.createRadialGradient(W * 0.1, by, 10, W * 0.1, by, W * 0.5);
-    h2.addColorStop(0, `rgba(224,33,63,${0.18 * flick})`); h2.addColorStop(1, 'rgba(224,33,63,0)');
-    c.fillStyle = h2; c.fillRect(0, 0, W, H);
+  // where the square footage sits on screen (fit height, centered; contain on narrow screens)
+  function frameRect() {
+    const s = Math.min(H, W) === W && W < H ? W : H;
+    return { x: (W - s) / 2, y: (H - s) / 2, s };
   }
 
-  function frame(t) {
-    // ---- draw the clean scene offscreen ----
-    octx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    octx.fillStyle = '#050102'; octx.fillRect(0, 0, W, H);
-    const grow = clamp((t - (END - 0.6)) / 0.6);
-    band(octx, t, ease(grow) * ease(grow));
+  function typeText(str, t0, t, cps = 38) { return str.slice(0, Math.max(0, Math.floor((t - t0) * cps))); }
 
-    const S = Math.min(W, H) * 0.62;
-    FACES.forEach((f, i) => {
-      const lt = t - f.t; if (lt < 0) return;
-      const last = i === FACES.length - 1;
-      const life = last ? 1 : clamp(1 - (lt - 1.05) / 0.35); // earlier faces fade out
-      if (life <= 0) return;
-      const fly = ease(lt / 0.55); // fly in from depth
-      const s = S * (0.35 + 0.65 * fly);
-      const cx = W * f.x + (1 - fly) * (f.flip ? 160 : -160);
-      const x = cx - s / 2, y = H * 0.6 - s * 0.62 + (1 - fly) * 40;
-      octx.save(); octx.globalAlpha = Math.min(1, fly * 1.4) * life;
-      headPath(octx, x, y, s, f.flip); octx.fillStyle = '#000'; octx.fill(); octx.fillRect(x, y + s - 1, s, H - (y + s) + 2); // body continues off-screen
-      // red rim light
-      octx.lineWidth = 2; octx.strokeStyle = 'rgba(224,33,63,0.55)'; octx.stroke();
-      // scan line sweeping down the face
-      const sp = clamp((lt - 0.35) / 0.6);
-      if (sp > 0 && sp < 1) {
-        const sy = y + s * 0.05 + sp * s * 0.9;
-        octx.save(); headPath(octx, x, y, s, f.flip); octx.clip();
-        const g = octx.createLinearGradient(0, sy - 60, 0, sy + 4);
-        g.addColorStop(0, 'rgba(224,33,63,0)'); g.addColorStop(1, 'rgba(255,70,95,0.55)');
-        octx.fillStyle = g; octx.fillRect(x, sy - 60, s, 64);
-        octx.strokeStyle = 'rgba(255,90,110,0.35)'; octx.lineWidth = 1;
-        for (let gy = y; gy < sy; gy += 14) { octx.beginPath(); octx.moveTo(x, gy); octx.lineTo(x + s, gy); octx.stroke(); }
-        octx.restore();
-        octx.fillStyle = '#FF3355'; octx.fillRect(x - 30, sy, s + 60, 2);
+  function draw(t) {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const f = frameRect(); const k = f.s / 720;
+    const hx = f.x + HEAD.x * k, hy = f.y + HEAD.y * k, hw = HEAD.w * k, hh = HEAD.h * k;
+
+    // fade in from black
+    const fin = clamp(t / 0.6);
+    if (fin < 1) { ctx.fillStyle = `rgba(5,1,2,${1 - fin})`; ctx.fillRect(0, 0, W, H); }
+
+    // ---- face box: corner brackets that lock on ----
+    const lock = ease((t - 0.5) / 0.5);
+    if (t > 0.5) {
+      const pad = (1 - lock) * 60;
+      const x0 = hx - pad, y0 = hy - pad, x1 = hx + hw + pad, y1 = hy + hh + pad, L = 26;
+      ctx.strokeStyle = `rgba(255,51,85,${0.9 * lock})`; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + L); ctx.lineTo(x0, y0); ctx.lineTo(x0 + L, y0);
+      ctx.moveTo(x1 - L, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + L);
+      ctx.moveTo(x0, y1 - L); ctx.lineTo(x0, y1); ctx.lineTo(x0 + L, y1);
+      ctx.moveTo(x1 - L, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - L);
+      ctx.stroke();
+      // tick marks on the box sides
+      ctx.fillStyle = `rgba(255,51,85,${0.5 * lock})`;
+      for (let i = 1; i < 8; i++) { ctx.fillRect(x0 - 6, y0 + (i / 8) * (y1 - y0), 6, 1); ctx.fillRect(x1, y0 + (i / 8) * (y1 - y0), 6, 1); }
+    }
+
+    // ---- scan: line sweeps down the face twice, leaving a mesh ----
+    const scanT = (t - 1.0) / 2.2; // 0..1 over two passes
+    if (scanT > 0 && scanT < 1) {
+      const pass = (scanT * 2) % 1;
+      const sy = hy + pass * hh;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(hx - 4, hy, hw + 8, hh); ctx.clip();
+      const g = ctx.createLinearGradient(0, sy - 70, 0, sy);
+      g.addColorStop(0, 'rgba(224,33,63,0)'); g.addColorStop(1, 'rgba(255,60,90,0.38)');
+      ctx.fillStyle = g; ctx.fillRect(hx, sy - 70, hw, 70);
+      // mesh points above the line
+      ctx.fillStyle = 'rgba(255,120,140,0.7)';
+      for (let i = 0; i < 160; i++) {
+        const px = hx + rnd(i) * hw, py = hy + rnd(i + 500) * hh;
+        if (py < sy && rnd(i + 900) > 0.35) ctx.fillRect(px, py, 2, 2);
       }
-      // readout
-      if (lt > 0.5) {
-        const tx = f.flip ? x + s * 0.02 : x + s * 0.62;
-        const ty = y + s * 0.18;
-        octx.font = `600 ${Math.round(Math.max(12, S * 0.03))}px "IBM Plex Mono", monospace`;
-        octx.fillStyle = 'rgba(245,220,225,0.9)';
-        const n = Math.floor(clamp((lt - 0.5) / 0.4) * 40);
-        octx.fillText(`SCAN ${String(i + 1).padStart(2, '0')}/03`.slice(0, n), tx, ty);
-        octx.fillStyle = f.ok ? '#FFFFFF' : '#E0213F';
-        octx.fillText(f.label.slice(0, Math.max(0, n - 10)), tx, ty + S * 0.045);
-        if (!f.ok && lt > 0.95) { octx.fillStyle = '#E0213F'; octx.fillRect(tx, ty + S * 0.045 - S * 0.012, octx.measureText(f.label).width, 2); }
-      }
-      octx.restore();
+      ctx.strokeStyle = 'rgba(255,90,110,0.22)'; ctx.lineWidth = 1;
+      for (let gy = hy; gy < sy; gy += 12) { ctx.beginPath(); ctx.moveTo(hx, gy); ctx.lineTo(hx + hw, gy); ctx.stroke(); }
+      ctx.restore();
+      ctx.fillStyle = '#FF3355'; ctx.shadowColor = '#FF3355'; ctx.shadowBlur = 16;
+      ctx.fillRect(hx - 40, sy - 1, hw + 80, 2); ctx.shadowBlur = 0;
+    }
+
+    // ---- readout panel to the right of the face ----
+    const fs = Math.max(11, Math.round(f.s * 0.022));
+    const rx = Math.min(hx + hw + 34, W - fs * 17), ry = hy + 10;
+    ctx.font = `600 ${fs}px ${MONO}`; ctx.textBaseline = 'top';
+    const pct = Math.round(clamp((t - 1.0) / 2.2) * 100);
+    const lines = [
+      [0.7, 'SCAN 01/01', 'rgba(245,230,232,0.9)'],
+      [1.0, `FACE DETECTED  ${String(pct).padStart(3, ' ')}%`, 'rgba(245,230,232,0.9)'],
+      [1.8, 'POST: "THIS TOKEN IS SAFE"', 'rgba(245,230,232,0.75)'],
+      [2.5, 'SOURCE: NONE', '#FF3355'],
+      [3.0, 'TIMESTAMP: NONE', '#FF3355'],
+      [3.4, '> NO SOURCE, NO POST', '#FFFFFF'],
+    ];
+    lines.forEach(([at, s, col], i) => {
+      if (t < at) return;
+      ctx.fillStyle = col; ctx.fillText(typeText(s, at, t), rx, ry + i * fs * 1.7);
     });
-
-    // title near the end
-    if (t > 3.3) {
-      const a = ease((t - 3.3) / 0.4);
-      octx.save(); octx.globalAlpha = a * (1 - grow);
-      octx.font = `800 ${Math.round(Math.min(W * 0.09, 140))}px Inter, sans-serif`;
-      octx.textAlign = 'center'; octx.fillStyle = '#F5E6E8';
-      octx.fillText('ProofCard', W / 2, H * 0.22);
-      octx.font = `600 ${Math.round(Math.max(12, Math.min(W * 0.016, 22)))}px "IBM Plex Mono", monospace`;
-      octx.fillStyle = '#E0213F'; octx.fillText('NO SOURCE, NO POST', W / 2, H * 0.22 + 44);
-      octx.restore();
+    // progress bar under the first lines
+    if (t > 1.0) {
+      const bw = fs * 12;
+      ctx.strokeStyle = 'rgba(255,51,85,0.6)'; ctx.strokeRect(rx, ry + fs * 3.2 - fs * 1.7 + fs * 1.4, bw, 4);
+      ctx.fillStyle = '#FF3355'; ctx.fillRect(rx, ry + fs * 3.2 - fs * 1.7 + fs * 1.4, bw * pct / 100, 4);
     }
 
-    // ---- composite with wavy horizontal displacement (the glitchy look) ----
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#050102'; ctx.fillRect(0, 0, cv.width, cv.height);
-    const strip = Math.round(3 * DPR);
-    const amp = (2 + 5 * Math.max(0, Math.sin(t * 2.3))) * DPR;
-    for (let y = 0; y < cv.height; y += strip) {
-      const k = Math.floor(y / strip);
-      let dx = Math.sin(y * 0.045 + t * 9) * amp + (rnd(k + Math.floor(t * 12) * 977) - 0.5) * amp * 1.6;
-      if (rnd(k * 7 + Math.floor(t * 8)) > 0.985) dx *= 6; // occasional tear
-      ctx.drawImage(off, 0, y, off.width, strip, dx, y, off.width, strip);
+    // ---- title + red flash out ----
+    if (t > 3.9) {
+      const a = ease((t - 3.9) / 0.4);
+      ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      ctx.font = `800 ${Math.round(Math.min(W * 0.08, 120))}px Inter, sans-serif`; ctx.fillStyle = '#F5E6E8';
+      ctx.shadowColor = 'rgba(224,33,63,0.8)'; ctx.shadowBlur = 30;
+      ctx.fillText('ProofCard', W / 2, H * 0.2); ctx.restore();
     }
-    // grain
-    const n = 900;
-    ctx.fillStyle = 'rgba(224,33,63,0.5)';
-    for (let i = 0; i < n; i++) {
-      const gx = rnd(i * 3.1 + Math.floor(t * 24)) * cv.width, gy = rnd(i * 7.7 + Math.floor(t * 24) * 13) * cv.height;
-      ctx.fillRect(gx, gy, DPR, DPR * (1 + (i % 3)));
+    const out = clamp((t - (END - 0.7)) / 0.7);
+    if (out > 0) {
+      const bh = H * 0.05 + out * out * H; const by = f.y + f.s * 0.6;
+      const g = ctx.createLinearGradient(0, by - bh, 0, by + bh);
+      g.addColorStop(0, 'rgba(224,33,63,0)'); g.addColorStop(0.5, `rgba(240,40,70,${0.9 * out})`); g.addColorStop(1, 'rgba(224,33,63,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, by - bh, W, bh * 2);
     }
-    // film edges
-    ctx.strokeStyle = 'rgba(224,33,63,0.35)'; ctx.lineWidth = 2 * DPR;
-    ctx.strokeRect(8 * DPR + Math.sin(t * 13) * DPR, 8 * DPR, cv.width - 16 * DPR, cv.height - 16 * DPR);
   }
 
-  let t0 = null, stopped = false;
+  let t0 = null;
   function loop(now) {
-    if (stopped) return;
+    if (finished) return;
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000;
-    frame(Math.min(t, END));
-    if (t >= END) { stopped = true; done(); return; }
+    draw(Math.min(t, END));
+    if (t >= END) { done(); return; }
     requestAnimationFrame(loop);
   }
-  root.querySelector('button').addEventListener('click', () => { stopped = true; done(); });
-  const start = () => requestAnimationFrame(loop);
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start, start);
+  root.querySelector('button').addEventListener('click', done);
+
+  const start = () => { requestAnimationFrame(loop); };
+  // Start when the footage can play (or after 1.5s anyway, so the page never gets stuck).
+  let started = false;
+  const go = () => { if (started) return; started = true; try { vid.play(); back.play(); } catch (e) {} start(); };
+  vid.addEventListener('canplay', go, { once: true });
+  vid.addEventListener('error', () => done(), { once: true });
+  setTimeout(go, 1500);
 })();

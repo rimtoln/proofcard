@@ -23,7 +23,12 @@
   /* intro overlay */
   #intro { position:fixed; inset:0; z-index:50; background:#050102; transition:opacity .8s ease; }
   #intro.gone { opacity:0; pointer-events:none; }
-  #intro canvas { display:block; }
+  #intro canvas { position:absolute; inset:0; display:block; }
+  #intro video { position:absolute; }
+  #intro video.back { inset:0; width:100%; height:100%; object-fit:fill; filter:blur(18px) brightness(.8); transform:scale(1.08); }
+  #intro video.main { left:50%; top:50%; height:100vh; width:100vh; transform:translate(-50%,-50%); object-fit:cover;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image:linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+  @media (max-aspect-ratio: 1/1) { #intro video.main { width:100vw; height:100vw; } }
   #intro button { position:absolute; right:18px; bottom:18px; background:transparent; color:var(--dim); border:1px solid var(--line); font:600 12px 'IBM Plex Mono', monospace; letter-spacing:.15em; padding:8px 12px; border-radius:6px; cursor:pointer; }
   /* scan window */
   .win { position:relative; border:1px solid rgba(224,33,63,.55); background:linear-gradient(180deg, rgba(224,33,63,.10), rgba(18,6,10,.92) 40%); border-radius:14px; padding:0 30px 30px; margin:6px 0 22px;
@@ -63,7 +68,11 @@
 </style>
 </head>
 <body>
-<div id="intro"><canvas></canvas><button type="button">SKIP</button></div>
+<div id="intro">
+  <video class="back" src="/media/intro.mp4" muted playsinline preload="auto"></video>
+  <video class="main" src="/media/intro.mp4" muted playsinline preload="auto"></video>
+  <canvas></canvas><button type="button">SKIP</button>
+</div>
 <main>
   <section class="win">
     <div class="titlebar"><i class="dot"></i>PROOFCARD // SCAN A TOKEN<span class="r">COINGECKO ONCHAIN · SOLANA RPC</span></div>
