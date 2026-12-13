@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ProofCard</title>
+<style>
+  @font-face { font-family:Inter; font-weight:500; src:url(/fonts/inter-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family:Inter; font-weight:700; src:url(/fonts/inter-latin-700-normal.woff2) format('woff2'); }
+  @font-face { font-family:Inter; font-weight:800; src:url(/fonts/inter-latin-800-normal.woff2) format('woff2'); }
+  @font-face { font-family:'IBM Plex Mono'; font-weight:500; src:url(/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2'); }
+  @font-face { font-family:'IBM Plex Mono'; font-weight:700; src:url(/fonts/ibm-plex-mono-latin-700-normal.woff2) format('woff2'); }
+  :root { --bg:#0B0D10; --panel:#14171C; --line:#262B33; --text:#EEF1F5; --dim:#8A93A0; --ok:#3CF0A8; --warn:#FFB547; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:Inter, system-ui, sans-serif; }
+  main { max-width:1280px; margin:0 auto; padding:28px 16px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; letter-spacing:.02em; }
+  p.sub { margin:0 0 22px; color:var(--dim); font-size:14px; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  input { background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:12px 14px; font:500 15px Inter, sans-serif; }
+  #addr { flex:1 1 420px; font-family:'IBM Plex Mono', monospace; font-size:14px; }
+  #handle { width:200px; }
+  button { background:var(--text); color:#000; border:0; border-radius:10px; padding:12px 18px; font:700 14px Inter, sans-serif; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.4; cursor:default; }
+  .stage { background:#000; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  canvas { width:100%; height:auto; display:block; }
+  #status { color:var(--dim); font-size:13px; min-height:20px; margin:10px 2px; font-family:'IBM Plex Mono', monospace; }
+  .examples { color:var(--dim); font-size:13px; margin:-6px 0 16px; }
+  .examples a { color:var(--text); cursor:pointer; text-decoration:underline; margin-right:10px; }
+  details { margin-top:18px; color:var(--dim); font-size:13px; }
+  pre { background:var(--panel); padding:12px; border-radius:10px; overflow:auto; max-height:320px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ProofCard</h1>
+  <p class="sub">Paste a Solana token address and get a ready-to-post card with real data: CoinGecko onchain API + mint checks read directly from Solana.</p>
+  <div class="bar">
+    <input id="addr" placeholder="Solana token mint address" spellcheck="false" />
+    <input id="handle" placeholder="@yourhandle" />
+    <button id="go">Make card</button>
+  </div>
+  <div class="examples">Try: <a data-a="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</a><a data-a="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</a><a data-a="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</a></div>
+  <div class="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+  <div id="status"></div>
+  <div class="bar">
+    <button id="png" class="ghost" disabled>Download PNG</button>
+    <button id="vid" class="ghost" disabled>Record 7s video</button>
+    <button id="replay" class="ghost" disabled>Replay animation</button>
+  </div>
+  <div id="explain" style="color:var(--text);font-size:14px;line-height:1.55;max-width:980px"></div>
+  <details><summary>Raw data used for this card</summary><pre id="raw"></pre></details>
+</main>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
