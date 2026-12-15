@@ -125,11 +125,13 @@ function draw(t) {
     ctx.restore();
     // volume-spike markers (from the analysis)
     const spikes = d.analysis?.spikes || [];
+    const labelled = [];
     spikes.forEach((sp, j) => {
       const i = k.findIndex((c) => c.t === sp.t); if (i < 0 || i >= n) return;
+      const showLabel = !labelled.some((x) => Math.abs(X(x) - X(i)) < 60); if (showLabel) labelled.push(i);
       const a = prog(t, 2.0 + j * 0.15, 0.3); const bh = (k[i].v / vmax) * 56; const yy = cy0 + ch - 30 - bh - 12;
       ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = COL.warn; ctx.fillRect(X(i) - 8, cy0 + ch - 30 - bh, 16, bh);
-      text(`×${sp.ratio.toFixed(1)}`, X(i), yy, { size: 18, weight: 700, color: COL.warn, font: MONO, align: 'center' }); ctx.restore();
+      if (showLabel) text(`×${sp.ratio.toFixed(1)}`, X(i), yy, { size: 18, weight: 700, color: COL.warn, font: MONO, align: 'center' }); ctx.restore();
     });
     text('7D · 4H CANDLES · USD', cx0 + 40, cy0 + 40, { size: 20, weight: 700, color: COL.dim, font: MONO, alpha: prog(t, 0.6, 0.5) });
     text(`H ${price(hi)}   L ${price(lo)}`, cx0 + cw - 40, cy0 + 40, { size: 20, weight: 700, color: COL.dim, font: MONO, align: 'right', alpha: prog(t, 0.6, 0.5) });
